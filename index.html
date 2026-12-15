@@ -6,24 +6,24 @@
 <title>Kustwind</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-/* Layout: kaart vult het scherm, onderpaneel met uitlezing en meteogram voor het gekozen punt. */
+/* Layout: kaart bovenaan, daaronder samenvatting, 3-uurstabel per model en het meteogram. */
 :root{
-  --bg:#0d131a; --panel:#131b25; --panel-2:#192330; --line:#243245;
+  --bg:#0d131a; --panel:#131b25; --panel-2:#182230; --line:#243245;
   --text:#e7edf4; --mute:#8d9db1; --accent:#5cc8ff; --warn:#ffb454;
   --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-num:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--text);font:14px/1.4 var(--font-ui);display:flex;flex-direction:column;overflow:hidden}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.4 var(--font-ui)}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-header{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header{display:flex;flex-direction:column;gap:8px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
 .brand{font-weight:600;letter-spacing:.02em;margin-right:4px}
 .places{display:flex;gap:6px;flex-wrap:wrap}
@@ -36,11 +36,10 @@ header{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 16px;ba
 .chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:5px 11px}
 .chip[aria-pressed="true"]{border-color:var(--text)}
 .chip .rank{font-family:var(--font-num);color:var(--mute);font-size:12px}
-.chip .dot{width:9px;height:9px;border-radius:50%}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
 .chip small{color:var(--mute)}
 
-main{flex:1;min-height:0;display:flex;flex-direction:column}
-#mapwrap{position:relative;flex:1;min-height:240px}
+#mapwrap{position:relative;height:clamp(320px,56vh,640px)}
 #map{position:absolute;inset:0;background:#0b1015}
 .leaflet-container{font-family:var(--font-ui)}
 .leaflet-control-attribution{background:rgba(13,19,26,.8)!important;color:var(--mute)!important;font-size:10px}
@@ -53,7 +52,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #status .sub{color:var(--mute);font-size:12px}
 #status .err{color:var(--warn)}
 #cursorInfo{left:12px;top:64px;padding:4px 10px;font-family:var(--font-num);font-size:13px;display:none}
-#legend{right:12px;bottom:76px;padding:8px 10px;width:210px}
+#legend{right:12px;bottom:76px;padding:8px 10px;width:220px}
 #legend .bar{height:8px;border-radius:4px}
 #legend .ticks{display:flex;justify-content:space-between;font-family:var(--font-num);font-size:11px;color:var(--mute);margin-top:3px}
 #legend .cap{font-size:11px;color:var(--mute);margin-bottom:5px}
@@ -62,50 +61,60 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #time{font-family:var(--font-num);min-width:128px;font-size:14px}
 #slider{flex:1;min-width:0;accent-color:var(--accent)}
 #nowbtn{border:1px solid var(--line);background:transparent;border-radius:6px;padding:3px 10px;color:var(--mute)}
-
 .pin{width:16px;height:16px;border-radius:50%;background:var(--warn);border:3px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.35);margin:-8px 0 0 -8px}
 
-#panel{flex:none;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(300px,380px) 1fr;height:300px}
-#left{padding:12px 16px;overflow:auto;border-right:1px solid var(--line);min-width:0}
-#right{position:relative;min-width:0;min-height:0;overflow:hidden}
-#chart{position:absolute;left:8px;top:8px;display:block;touch-action:none;cursor:crosshair}
-.hero{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#panel{background:var(--panel);border-top:1px solid var(--line);padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px}
+#summary{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.hero{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:260px}
 .hero .where{width:100%;color:var(--mute);font-size:12px}
 .hero .big{font-family:var(--font-num);font-size:40px;line-height:1;font-weight:500}
 .hero .unit{color:var(--mute)}
-.hero .gust{font-family:var(--font-num);color:var(--text)}
-.dirarrow{display:inline-block;font-family:var(--font-ui);transition:transform .2s}
-table{width:100%;border-collapse:collapse;margin-top:10px}
-th{font-weight:400;color:var(--mute);font-size:11px;text-align:right;padding:2px 4px}
-th:first-child{text-align:left}
-td{padding:6px 4px;text-align:right;font-family:var(--font-num);border-top:1px solid var(--line)}
-td:first-child{text-align:left;font-family:var(--font-ui)}
-tr.model{cursor:pointer}
-tr.model.sel td{background:var(--panel-2)}
-tr.model td .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
-td.na{color:var(--mute)}
-#verdict{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--panel-2);border-left:3px solid var(--mute);font-size:13px}
+.hero .gust{font-family:var(--font-num)}
+.dirarrow{display:inline-block;font-family:var(--font-ui)}
+#verdict{flex:1;min-width:240px;padding:8px 10px;border-radius:8px;background:var(--panel-2);border-left:3px solid var(--mute);font-size:13px}
 #verdict.ok{border-left-color:#46b58e}
 #verdict.diff{border-left-color:var(--warn)}
-.hint{color:var(--mute);font-size:12px;margin-top:8px}
+.hint{color:var(--mute);font-size:12px}
+.err{color:var(--warn)}
+
+/* 3-uurstabel */
+#fcwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+table.fc{border-collapse:separate;border-spacing:0;font-family:var(--font-num);font-size:13px}
+.fc th,.fc td{width:46px;min-width:46px;height:30px;text-align:center;padding:0;border:0;font-weight:500}
+.fc .lab{position:sticky;left:0;z-index:2;background:var(--panel-2);text-align:left;padding:0 10px;min-width:118px;width:118px;font-family:var(--font-ui);font-size:12px;font-weight:400;color:var(--mute);border-right:1px solid var(--line);white-space:nowrap}
+.fc .mlab{color:var(--text);font-weight:600;cursor:pointer}
+.fc .mlab .dot{margin-right:7px}
+.fc .mlab.on{box-shadow:inset 3px 0 0 var(--accent)}
+.fc tr.day th{height:28px;text-align:left;padding-left:8px;font-family:var(--font-ui);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.fc tr.day th span{position:sticky;left:126px}
+.fc tr.hr th{color:var(--text);font-size:13px;background:var(--panel);cursor:pointer}
+.fc tr.hr th.lab{background:var(--panel-2)}
+.fc td{cursor:pointer}
+.fc td.na{color:var(--line)}
+.fc tr.dir td{color:var(--text);font-size:15px}
+.fc tr.first td,.fc tr.first th{border-top:6px solid var(--panel)}
+.fc .ds{border-left:1px solid rgba(231,237,244,.28)}
+.fc .sel{box-shadow:inset 0 0 0 999px rgba(255,255,255,.22)}
+.fc tr.hr th.sel{background:#3a4d66;box-shadow:none}
+.chartwrap{position:relative;height:240px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);overflow:hidden}
+#chart{position:absolute;left:8px;top:8px;display:block;touch-action:pan-y;cursor:crosshair}
+.sec{font-size:12px;color:var(--mute);margin:0 0 -6px}
 
 @media (max-width:760px){
   header{padding:8px 12px}
   .places,.chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}
   .pill,.chip{flex:none;white-space:nowrap}
   .chip small{display:none}
-  #panel{grid-template-rows:auto 220px}
-  body{overflow-y:auto;display:block}
-  main{display:block}
-  #mapwrap{flex:none;height:50vh;min-height:300px}
-  #panel{grid-template-columns:1fr;height:auto}
-  #left{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
-  #right{height:210px}
+  #mapwrap{height:48vh;min-height:300px}
   #legend{display:none}
   #time{min-width:100px;font-size:12px}
+  #panel{padding:12px}
   .hero .big{font-size:34px}
+  .fc .lab{min-width:96px;width:96px;padding:0 8px}
+  .fc tr.day th span{left:104px}
+  .chartwrap{height:210px}
 }
-@media (prefers-reduced-motion:reduce){.dirarrow{transition:none}}
+@media (prefers-reduced-motion:reduce){#fcwrap{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -141,8 +150,11 @@ td.na{color:var(--mute)}
     </div>
   </div>
   <section id="panel" aria-label="Voorspelling voor het gekozen punt">
-    <div id="left"></div>
-    <div id="right"><canvas id="chart" aria-label="Windverloop per model"></canvas></div>
+    <div id="summary"></div>
+    <p class="sec">Per 3 uur, in knopen. Tik op een kolom om dat tijdstip op de kaart te zien.</p>
+    <div id="fcwrap"><table class="fc" id="fc"></table></div>
+    <p class="sec">Verloop per model. De streeplijn toont de vlagen van het model op de kaart.</p>
+    <div class="chartwrap"><canvas id="chart" aria-label="Windverloop per model"></canvas></div>
   </section>
 </main>
 
@@ -172,7 +184,8 @@ const PLACES = [
   {name:'Scheveningen',      lat:52.1117, lon:4.2700},
   {name:'IJmuiden',          lat:52.4630, lon:4.5370}
 ];
-const STOPS = [[0,[61,90,153]],[5,[58,143,183]],[10,[70,181,142]],[15,[156,204,74]],[20,[232,208,58]],[25,[240,149,58]],[30,[224,82,58]],[40,[184,50,138]],[50,[122,47,168]]];
+/* Kleurschaal in knopen: blauw (weinig) → groen → geel → oranje → rood → paars → donkerpaars (40-50+). */
+const STOPS = [[0,[61,90,153]],[5,[58,143,183]],[10,[70,181,142]],[15,[156,204,74]],[20,[232,208,58]],[25,[240,149,58]],[30,[224,82,58]],[35,[196,52,112]],[40,[128,44,160]],[50,[62,18,108]]];
 const COMPASS = ['N','NNO','NO','ONO','O','OZO','ZO','ZZO','Z','ZZW','ZW','WZW','W','WNW','NW','NNW'];
 const WD = ['zo','ma','di','wo','do','vr','za'];
 const MON = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
@@ -182,9 +195,9 @@ const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce
 /* ---------- State ---------- */
 const state = {
   horizon:'short', model:'harm',
-  place: PLACES[0], point:{lat:PLACES[0].lat, lon:PLACES[0].lon, name:PLACES[0].name},
+  point:{lat:PLACES[0].lat, lon:PLACES[0].lon, name:PLACES[0].name},
   times:[], nowIdx:0, idx:0, maxIdx:0,
-  pointData:null, grid:null, playing:false
+  pointData:null, pointError:null, grid:null, gridLastTime:null, playing:false
 };
 try{
   const saved = JSON.parse(localStorage.getItem('kustwind.point')||'null');
@@ -199,12 +212,8 @@ function nowStr(){
   const g = t => p.find(x=>x.type===t).value;
   return `${g('year')}-${g('month')}-${g('day')}T${g('hour')}:00`;
 }
-function fmtTime(t){
-  if(!t) return '–';
-  const [d,h] = t.split('T'); const [Y,M,D] = d.split('-').map(Number);
-  const wd = new Date(Date.UTC(Y,M-1,D)).getUTCDay();
-  return `${WD[wd]} ${D} ${MON[M-1]} · ${h}`;
-}
+function dayParts(t){ const [Y,M,D] = t.slice(0,10).split('-').map(Number); return {wd:WD[new Date(Date.UTC(Y,M-1,D)).getUTCDay()], D, mon:MON[M-1]}; }
+function fmtTime(t){ if(!t) return '–'; const d=dayParts(t); return `${d.wd} ${d.D} ${d.mon} · ${t.slice(11,16)}`; }
 function compass(deg){ return COMPASS[Math.round(((deg%360)+360)%360/22.5)%16]; }
 function colorAt(s){
   if(s<=STOPS[0][0]) return STOPS[0][1];
@@ -218,9 +227,13 @@ function colorAt(s){
 }
 const LUT = Array.from({length:601},(_,i)=>colorAt(i/10));
 function lutColor(s){ return LUT[Math.min(600,Math.max(0,Math.round(s*10)))]; }
+function cellStyle(v){
+  const c = lutColor(v); const lum = (0.299*c[0]+0.587*c[1]+0.114*c[2])/255;
+  return `background:rgb(${c.map(Math.round)});color:${lum>0.55?'#10161d':'#fff'}`;
+}
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 function num(v){ return v==null ? NaN : v; }
-function netMsg(err){ return err instanceof TypeError ? 'Dit venster laat het bestand geen internet gebruiken (geen weerdata, geen kaart). Open de app in Safari of Chrome zelf, of via een webadres' : (err.message||'Kan geen data laden'); }
+function netMsg(err){ return err instanceof TypeError ? 'Dit venster laat de app geen internet gebruiken (geen weerdata, geen kaart). Open de app in Safari of Chrome via het webadres' : (err.message||'Kan geen data laden'); }
 function setStatus(html){ $('#status').innerHTML = html; }
 
 $('#legendBar').style.background = 'linear-gradient(90deg,' + STOPS.map(([k,c])=>`rgb(${c}) ${k*2}%`).join(',') + ')';
@@ -242,7 +255,7 @@ const partCv = document.createElement('canvas');
 const fctx = fieldCv.getContext('2d');
 const pctx = partCv.getContext('2d');
 
-let pin = L.marker([state.point.lat,state.point.lon],{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[0,0]}),keyboard:false}).addTo(map);
+const pin = L.marker([state.point.lat,state.point.lon],{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[0,0]}),keyboard:false}).addTo(map);
 
 /* ---------- Grid (kaartdata) ---------- */
 const gridCache = new Map();
@@ -299,7 +312,6 @@ async function loadGrid(){
 }
 function useGrid(g){
   state.grid = g;
-  // Laatste uur met data voor dit model bepaalt het einde van de tijdslider.
   let last = -1;
   for(let t=g.times.length-1;t>=0 && last<0;t--){ for(let p=0;p<g.spd.length;p++){ if(!isNaN(g.spd[p][t])){ last=t; break; } } }
   state.gridLastTime = last>=0 ? g.times[last] : null;
@@ -310,7 +322,7 @@ function useGrid(g){
 function applyHour(){
   const g = state.grid; if(!g) return;
   const t = state.times[state.idx];
-  const gi = g.times.indexOf(t);
+  const gi = t ? g.times.indexOf(t) : -1;
   let any = false;
   for(let p=0;p<g.spd.length;p++){
     const s = gi>=0 ? g.spd[p][gi] : NaN, d = gi>=0 ? g.dir[p][gi] : NaN;
@@ -319,6 +331,7 @@ function applyHour(){
   }
   computeField();
   const m = MODELS[state.model];
+  if(!t) return;
   setStatus(any
     ? `<b>${m.label}</b> <span class="sub">${m.note} · ${fmtTime(t)}</span>`
     : `<b>${m.label}</b> <span class="sub err">Geen data voor dit gebied of tijdstip. Kies een ander model of tijdstip.</span>`);
@@ -332,7 +345,7 @@ function resizeCanvases(){
   if(sz.x!==W || sz.y!==H){
     W=sz.x; H=sz.y;
     fieldCv.width=partCv.width=W; fieldCv.height=partCv.height=H;
-    const n = REDUCED ? 0 : Math.min(3200, Math.round(W*H/520));
+    const n = REDUCED ? 0 : Math.min(2600, Math.round(W*H/600));
     parts = Array.from({length:n},()=>({x:0,y:0,age:0,life:0,on:false}));
   }
 }
@@ -345,8 +358,7 @@ function computeField(){
   fctx.clearRect(0,0,W,H); pctx.clearRect(0,0,W,H);
   const g = state.grid;
   cols = Math.ceil(W/CELL); rows = Math.ceil(H/CELL);
-  fu = new Float32Array(cols*rows); fv = new Float32Array(cols*rows); fs = new Float32Array(cols*rows);
-  fu.fill(NaN); fv.fill(NaN); fs.fill(NaN);
+  fu = new Float32Array(cols*rows).fill(NaN); fv = new Float32Array(cols*rows).fill(NaN); fs = new Float32Array(cols*rows).fill(NaN);
   if(!g) return;
   const lngs = new Float32Array(cols), lats = new Float32Array(rows);
   for(let c=0;c<cols;c++) lngs[c] = map.containerPointToLatLng([(c+.5)*CELL,0]).lng;
@@ -368,7 +380,7 @@ function computeField(){
       const v = (g.gv[p00]*(1-fx)+g.gv[p10]*fx)*(1-fy)+(g.gv[p01]*(1-fx)+g.gv[p11]*fx)*fy;
       const k=r*cols+c; fu[k]=u; fv[k]=v; fs[k]=Math.hypot(u,v);
       const col = lutColor(fs[k]); const o=k*4;
-      img.data[o]=col[0]; img.data[o+1]=col[1]; img.data[o+2]=col[2]; img.data[o+3]=150;
+      img.data[o]=col[0]; img.data[o+1]=col[1]; img.data[o+2]=col[2]; img.data[o+3]=165;
     }
   }
   octx.putImageData(img,0,0);
@@ -384,18 +396,19 @@ function cellAt(x,y){
 function spawn(p){
   for(let t=0;t<8;t++){
     const x=Math.random()*W, y=Math.random()*H, k=cellAt(x,y);
-    if(k>=0 && !isNaN(fs[k])){ p.x=x; p.y=y; p.age=0; p.life=40+Math.random()*70; p.on=true; return; }
+    if(k>=0 && !isNaN(fs[k])){ p.x=x; p.y=y; p.age=0; p.life=90+Math.random()*120; p.on=true; return; }
   }
   p.on=false;
 }
-const KSTEP = 0.11;
+/* Rustige beweging: ~0,045 px per knoop per frame (20 kn ≈ 0,9 px/frame). */
+const KSTEP = 0.045;
 function frame(){
   requestAnimationFrame(frame);
   if(document.hidden || !fu || REDUCED) return;
   pctx.globalCompositeOperation='destination-out';
-  pctx.fillStyle='rgba(0,0,0,0.12)'; pctx.fillRect(0,0,W,H);
+  pctx.fillStyle='rgba(0,0,0,0.06)'; pctx.fillRect(0,0,W,H);
   pctx.globalCompositeOperation='source-over';
-  pctx.strokeStyle='rgba(255,255,255,0.8)'; pctx.lineWidth=1.1;
+  pctx.strokeStyle='rgba(255,255,255,0.75)'; pctx.lineWidth=1.1;
   pctx.beginPath();
   for(const p of parts){
     if(!p.on || p.age>p.life){ spawn(p); if(!p.on) continue; }
@@ -420,7 +433,6 @@ map.on('moveend', ()=>{
 map.on('zoomstart', ()=>{ pctx.clearRect(0,0,W,H); });
 map.on('resize', ()=>{ W=0; computeField(); drawChart(); });
 
-/* Windwaarde onder de cursor */
 const ci = $('#cursorInfo');
 map.on('mousemove', e=>{
   const k = fs ? cellAt(e.containerPoint.x, e.containerPoint.y) : -1;
@@ -429,12 +441,11 @@ map.on('mousemove', e=>{
   ci.style.display='block'; ci.textContent = `${fs[k].toFixed(0)} kn · ${compass(deg)}`;
 });
 map.on('mouseout', ()=>{ ci.style.display='none'; });
-
 map.on('click', e=>{
   setPoint(e.latlng.lat, e.latlng.lng, `${e.latlng.lat.toFixed(3)}°N, ${e.latlng.lng.toFixed(3)}°O`);
 });
 
-/* ---------- Punt + meteogram ---------- */
+/* ---------- Punt ---------- */
 async function setPoint(lat, lon, name){
   state.point = {lat, lon, name};
   try{ localStorage.setItem('kustwind.point', JSON.stringify(state.point)); }catch(e){}
@@ -448,7 +459,7 @@ let pointReq = 0;
 async function loadPoint(){
   const my = ++pointReq;
   const {lat,lon} = state.point;
-  state.pointData = null; renderLeft(); drawChart();
+  state.pointData = null; state.pointError = null; renderAll();
   const ids = Object.values(MODELS).map(m=>m.id).join(',');
   const url = `${API}?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=${ids}&wind_speed_unit=kn&forecast_days=7&timezone=${encodeURIComponent(TZ)}`;
   try{
@@ -469,28 +480,27 @@ async function loadPoint(){
     const ni = h.time.indexOf(nowStr());
     state.nowIdx = ni>=0 ? ni : 0;
     if(first || state.idx<state.nowIdx) state.idx = state.nowIdx;
-    state.pointData = pd; state.pointError = null;
-    syncSlider(); renderLeft(); drawChart();
+    state.pointData = pd;
+    syncSlider(); renderAll(true);
     if(state.grid) applyHour();
   }catch(err){
     if(my!==pointReq) return;
     state.pointError = netMsg(err);
-    renderLeft(); drawChart();
+    renderAll();
   }
 }
-
 function valAt(k, field, i){
   const pd = state.pointData; if(!pd) return NaN;
-  const a = pd[k][field]; const v = a[i];
+  const v = pd[k][field][i];
   return v===undefined ? NaN : v;
 }
 
-function renderLeft(){
-  const el = $('#left');
-  if(state.pointError){ el.innerHTML = `<div class="hint err" style="color:var(--warn)">${state.pointError}.</div>`; return; }
+/* ---------- Samenvatting ---------- */
+function renderSummary(){
+  const el = $('#summary');
+  if(state.pointError){ el.innerHTML = `<div class="err">${state.pointError}.</div>`; return; }
   if(!state.pointData){ el.innerHTML = `<div class="hero"><span class="where">${state.point.name}</span></div><div class="hint">Voorspelling laden…</div>`; return; }
   const group = GROUPS[state.horizon], i = state.idx;
-  // Grote waarde: gekozen kaartmodel, anders eerste model met data.
   let main = state.model;
   if(isNaN(valAt(main,'spd',i))) main = group.find(k=>!isNaN(valAt(k,'spd',i))) || main;
   const ms = valAt(main,'spd',i), mg = valAt(main,'gust',i), md = valAt(main,'dir',i);
@@ -499,35 +509,86 @@ function renderLeft(){
     : `<span class="big">${Math.round(ms)}</span><span class="unit">kn</span>
        <span class="gust">vlagen ${isNaN(mg)?'–':Math.round(mg)}</span>
        <span class="gust"><span class="dirarrow" style="transform:rotate(${md}deg)">↓</span> ${compass(md)}</span>`;
-  let rowsHtml = '';
-  const spds = [];
-  group.forEach((k,rank)=>{
-    const m = MODELS[k], s=valAt(k,'spd',i), g=valAt(k,'gust',i), d=valAt(k,'dir',i);
-    if(!isNaN(s)) spds.push({k,s});
-    rowsHtml += `<tr class="model${k===state.model?' sel':''}" data-k="${k}" tabindex="0" title="Toon dit model op de kaart">
-      <td><span class="dot" style="background:${m.color}"></span>${rank+1}. ${m.label}</td>
-      ${isNaN(s)?'<td class="na" colspan="3">buiten bereik</td>':`<td>${Math.round(s)}</td><td>${isNaN(g)?'–':Math.round(g)}</td><td><span class="dirarrow" style="transform:rotate(${d}deg)">↓</span> ${compass(d)}</td>`}
-    </tr>`;
-  });
+  const spds = group.map(k=>valAt(k,'spd',i)).filter(v=>!isNaN(v));
   let verdict = '';
   if(spds.length>=2){
-    const hi = Math.max(...spds.map(x=>x.s)), lo = Math.min(...spds.map(x=>x.s)), spread = hi-lo;
-    const names = state.horizon==='short' ? 'De modellen' : 'De modellen';
+    const spread = Math.max(...spds)-Math.min(...spds);
     verdict = spread<=3
-      ? `<div id="verdict" class="ok">${names} zitten binnen ${Math.max(1,Math.round(spread))} kn van elkaar. Dat is een betrouwbare voorspelling.</div>`
-      : `<div id="verdict" class="diff">${names} liggen ${Math.round(spread)} kn uit elkaar. Vergelijk met de live meting bij Vuurtoren Noordwijk of Zandvoort.</div>`;
+      ? `<div id="verdict" class="ok">De ${spds.length} modellen zitten binnen ${Math.max(1,Math.round(spread))} kn van elkaar. Dat is een betrouwbare voorspelling.</div>`
+      : `<div id="verdict" class="diff">De modellen liggen ${Math.round(spread)} kn uit elkaar. Vergelijk met de live meting bij Vuurtoren Noordwijk of Zandvoort.</div>`;
   }
-  el.innerHTML = `<div class="hero"><span class="where">${state.point.name} · ${fmtTime(state.times[i])} · ${MODELS[main].label}</span>${hero}</div>
-    <table><thead><tr><th>Model</th><th>kn</th><th>vlagen</th><th>richting</th></tr></thead><tbody>${rowsHtml}</tbody></table>
-    ${verdict}<div class="hint">Klik op de kaart om een ander punt te kiezen. Klik op een model om het op de kaart te tonen. De streeplijn in de grafiek toont de vlagen van dat model.</div>`;
-  el.querySelectorAll('tr.model').forEach(tr=>{
-    const go = ()=>selectModel(tr.dataset.k);
-    tr.addEventListener('click',go);
-    tr.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); }});
-  });
+  el.innerHTML = `<div class="hero"><span class="where">${state.point.name} · ${fmtTime(state.times[i])} · ${MODELS[main].label}</span>${hero}</div>${verdict}`;
 }
 
-/* Meteogram */
+/* ---------- 3-uurstabel ---------- */
+const fcEl = $('#fc'), fcWrap = $('#fcwrap');
+let fcCols = [];
+function renderTable(){
+  if(!state.pointData){ fcEl.innerHTML = ''; fcCols=[]; return; }
+  const group = GROUPS[state.horizon], T = state.times;
+  const hr = t => +t.slice(11,13);
+  const c0 = Math.max(0, state.nowIdx - (hr(T[state.nowIdx])%3));
+  const cs = [];
+  for(let i=c0;i<T.length;i+=3) cs.push(i);
+  while(cs.length && group.every(k=>isNaN(valAt(k,'spd',cs[cs.length-1])))) cs.pop();
+  fcCols = cs;
+  const ds = (i,n) => n>0 && hr(T[i])<3 ? ' ds' : '';
+  // dagen
+  let dayHtml = '<tr class="day"><th class="lab"></th>';
+  for(let n=0;n<cs.length;){
+    const day = T[cs[n]].slice(0,10); let span=0;
+    while(n+span<cs.length && T[cs[n+span]].slice(0,10)===day) span++;
+    const d = dayParts(T[cs[n]]);
+    dayHtml += `<th colspan="${span}" class="${n>0?'ds':''}"><span>${span>=2?`${d.wd} ${d.D} ${d.mon}`:d.wd}</span></th>`;
+    n += span;
+  }
+  dayHtml += '</tr>';
+  let hrHtml = '<tr class="hr"><th class="lab">uur</th>' + cs.map((i,n)=>`<th data-i="${i}" class="${ds(i,n).trim()}">${T[i].slice(11,13)}</th>`).join('') + '</tr>';
+  let body = '';
+  group.forEach((k,r)=>{
+    const m = MODELS[k];
+    const cell = (v,i,n) => isNaN(v) ? `<td data-i="${i}" class="na${ds(i,n)}">·</td>` : `<td data-i="${i}" class="${ds(i,n).trim()}" style="${cellStyle(v)}">${Math.round(v)}</td>`;
+    body += `<tr class="first"><th class="lab mlab${k===state.model?' on':''}" data-k="${k}" title="Toon ${m.label} op de kaart"><span class="dot" style="background:${m.color}"></span>${r+1}. ${m.label}</th>`
+         + cs.map((i,n)=>cell(valAt(k,'spd',i),i,n)).join('') + '</tr>';
+    body += `<tr><th class="lab">vlagen</th>` + cs.map((i,n)=>cell(valAt(k,'gust',i),i,n)).join('') + '</tr>';
+    body += `<tr class="dir"><th class="lab">richting</th>` + cs.map((i,n)=>{
+      const d = valAt(k,'dir',i);
+      return isNaN(d) ? `<td data-i="${i}" class="na${ds(i,n)}">·</td>` : `<td data-i="${i}" class="${ds(i,n).trim()}" title="${compass(d)}"><span class="dirarrow" style="transform:rotate(${d}deg)">↓</span></td>`;
+    }).join('') + '</tr>';
+  });
+  fcEl.innerHTML = `<thead>${dayHtml}${hrHtml}</thead><tbody>${body}</tbody>`;
+  fcSel = null;
+  updateTableSel(true, true);
+}
+let fcSel = null;
+function updateTableSel(scroll, instant){
+  if(!fcCols.length) return;
+  let sel = fcCols[0];
+  for(const c of fcCols){ if(c<=state.idx) sel=c; else break; }
+  if(sel!==fcSel){
+    fcEl.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));
+    fcEl.querySelectorAll(`[data-i="${sel}"]`).forEach(e=>e.classList.add('sel'));
+    fcSel = sel;
+  }
+  if(!scroll) return;
+  const th = fcEl.querySelector(`tr.hr th[data-i="${sel}"]`); if(!th) return;
+  const labW = fcEl.querySelector('.lab').offsetWidth;
+  const left = th.offsetLeft, right = left + th.offsetWidth;
+  const viewL = fcWrap.scrollLeft + labW, viewR = fcWrap.scrollLeft + fcWrap.clientWidth;
+  if(left < viewL || right > viewR){
+    const target = Math.max(0, left - labW - th.offsetWidth);
+    if(instant){ const sb = fcWrap.style.scrollBehavior; fcWrap.style.scrollBehavior='auto'; fcWrap.scrollLeft = target; fcWrap.style.scrollBehavior=sb; }
+    else fcWrap.scrollLeft = target;
+  }
+}
+fcEl.addEventListener('click', e=>{
+  const lab = e.target.closest('.mlab');
+  if(lab){ selectModel(lab.dataset.k); return; }
+  const c = e.target.closest('[data-i]');
+  if(c) setIdx(+c.dataset.i, false);
+});
+
+/* ---------- Meteogram ---------- */
 const cv = $('#chart');
 function drawChart(){
   const wrap = cv.parentElement, w = wrap.clientWidth-16, h = wrap.clientHeight-12;
@@ -539,14 +600,16 @@ function drawChart(){
   const css = getComputedStyle(document.documentElement);
   const line = css.getPropertyValue('--line').trim(), mute = css.getPropertyValue('--mute').trim(), text = css.getPropertyValue('--text').trim();
   c.font = '11px '+css.getPropertyValue('--font-num');
-  if(!state.pointData){ c.fillStyle=mute; c.fillText(state.pointError?'Geen data':'Laden…', 40, 30); return; }
+  if(!state.pointData){ c.fillStyle=mute; c.fillText(state.pointError?'Geen data':'Laden…', 40, 30); cv._geom=null; return; }
   const group = GROUPS[state.horizon];
-  const x0 = state.nowIdx, x1 = state.times.length-1;
+  const x0 = state.nowIdx;
+  let x1 = state.nowIdx+1;
+  group.forEach(k=>{ for(let i=state.times.length-1;i>x1;i--){ if(!isNaN(valAt(k,'spd',i))){ x1=i; break; } } });
   const pad = {l:30,r:10,t:16,b:20};
   const X = i => pad.l + (i-x0)/(x1-x0)*(w-pad.l-pad.r);
   let ymax = 10;
   group.forEach(k=>{ for(let i=x0;i<=x1;i++){ const s=valAt(k,'spd',i); if(!isNaN(s)) ymax=Math.max(ymax,s); } });
-  const gm = state.model; for(let i=x0;i<=x1;i++){ const s=valAt(gm,'gust',i); if(!isNaN(s)&&group.includes(gm)) ymax=Math.max(ymax,s); }
+  if(group.includes(state.model)) for(let i=x0;i<=x1;i++){ const s=valAt(state.model,'gust',i); if(!isNaN(s)) ymax=Math.max(ymax,s); }
   ymax = Math.ceil(ymax/5)*5+5;
   const Y = v => pad.t + (1-v/ymax)*(h-pad.t-pad.b);
   c.textAlign='right'; c.textBaseline='middle';
@@ -556,14 +619,12 @@ function drawChart(){
     c.fillStyle=mute; c.fillText(v, pad.l-6, Y(v));
   }
   c.fillStyle=mute; c.textAlign='left'; c.textBaseline='alphabetic'; c.fillText('kn', 4, 10);
-  // dagscheiding
   for(let i=x0;i<=x1;i++){
     if(state.times[i].endsWith('T00:00')){
       const x = X(i)+.5; c.strokeStyle=line; c.beginPath(); c.moveTo(x,pad.t); c.lineTo(x,h-pad.b); c.stroke();
-      c.fillStyle=mute; c.textAlign='left'; c.fillText(fmtTime(state.times[i]).split(' · ')[0], x+4, h-6);
+      const d = dayParts(state.times[i]); c.fillStyle=mute; c.textAlign='left'; c.fillText(`${d.wd} ${d.D}`, x+4, h-6);
     }
   }
-  // lijnen
   const series = (k, field)=>{
     let open=false; c.beginPath();
     for(let i=x0;i<=x1;i++){
@@ -577,14 +638,10 @@ function drawChart(){
   if(group.includes(state.model)){
     c.setLineDash([3,3]); c.strokeStyle=MODELS[state.model].color; c.globalAlpha=.55; c.lineWidth=1.2; series(state.model,'gust'); c.setLineDash([]); c.globalAlpha=1;
   }
-  group.forEach(k=>{
-    c.strokeStyle=MODELS[k].color; c.lineWidth = k===state.model ? 2.8 : 1.6; series(k,'spd');
-  });
-  // cursor
-  const cx = X(state.idx)+.5;
+  group.forEach(k=>{ c.strokeStyle=MODELS[k].color; c.lineWidth = k===state.model ? 2.8 : 1.6; series(k,'spd'); });
+  const ix = clamp(state.idx,x0,x1), cx = X(ix)+.5;
   c.strokeStyle=text; c.globalAlpha=.7; c.lineWidth=1; c.beginPath(); c.moveTo(cx,pad.t); c.lineTo(cx,h-pad.b); c.stroke(); c.globalAlpha=1;
-  group.forEach(k=>{ const s=valAt(k,'spd',state.idx); if(!isNaN(s)){ c.fillStyle=MODELS[k].color; c.beginPath(); c.arc(cx,Y(s),3.5,0,7); c.fill(); c.strokeStyle='#0d131a'; c.lineWidth=1.5; c.stroke(); } });
-  // legenda
+  group.forEach(k=>{ const s=valAt(k,'spd',ix); if(!isNaN(s)){ c.fillStyle=MODELS[k].color; c.beginPath(); c.arc(cx,Y(s),3.5,0,7); c.fill(); c.strokeStyle='#0d131a'; c.lineWidth=1.5; c.stroke(); } });
   let lx = pad.l+6; c.textAlign='left'; c.textBaseline='alphabetic';
   group.forEach(k=>{ c.fillStyle=MODELS[k].color; c.fillRect(lx,3,10,3); c.fillStyle=mute; c.fillText(MODELS[k].label,lx+14,9); lx += 22+c.measureText(MODELS[k].label).width; });
   cv._geom = {x0,x1,pad,w};
@@ -602,7 +659,13 @@ cv.addEventListener('pointerup',()=>{ dragging=false; });
 cv.addEventListener('pointercancel',()=>{ dragging=false; });
 window.addEventListener('resize',()=>{ drawChart(); });
 
-/* ---------- Tijd ---------- */
+function renderAll(rebuildTable){
+  renderSummary();
+  if(rebuildTable || !state.pointData) renderTable();
+  drawChart();
+}
+
+/* ---------- Tijd (één tijdstip voor kaart, tabel en grafiek) ---------- */
 const slider = $('#slider');
 function syncSlider(){
   if(!state.times.length) return;
@@ -614,11 +677,11 @@ function syncSlider(){
   slider.value = state.idx;
   $('#time').textContent = fmtTime(state.times[state.idx]);
 }
-function setIdx(i){
-  state.idx = clamp(i, state.nowIdx, state.maxIdx);
+function setIdx(i, scrollTable=true){
+  state.idx = clamp(i, state.nowIdx, Math.max(state.maxIdx, state.nowIdx));
   slider.value = state.idx;
   $('#time').textContent = fmtTime(state.times[state.idx]);
-  applyHour(); renderLeft(); drawChart();
+  applyHour(); renderSummary(); drawChart(); updateTableSel(scrollTable);
 }
 slider.addEventListener('input',()=>setIdx(+slider.value));
 $('#nowbtn').addEventListener('click',()=>setIdx(state.nowIdx));
@@ -627,7 +690,7 @@ function setPlaying(on){
   state.playing=on; clearInterval(timer);
   $('#playIcon').setAttribute('d', on ? 'M3 1.5h3v11H3zM8 1.5h3v11H8z' : 'M3 1.5v11l9-5.5z');
   $('#play').setAttribute('aria-label', on?'Pauzeren':'Afspelen');
-  if(on) timer = setInterval(()=>{ setIdx(state.idx>=state.maxIdx ? state.nowIdx : state.idx+1); }, 400);
+  if(on) timer = setInterval(()=>{ setIdx(state.idx>=state.maxIdx ? state.nowIdx : state.idx+1); }, 450);
 }
 $('#play').addEventListener('click',()=>setPlaying(!state.playing));
 
@@ -645,7 +708,7 @@ function renderChips(){
 }
 function selectModel(k){
   if(!MODELS[k]) return;
-  state.model = k; renderChips(); renderLeft(); drawChart();
+  state.model = k; renderChips(); renderAll(true);
   state.grid = null; state.gridLastTime=null; computeField(); loadGrid();
 }
 document.querySelectorAll('#horizon button').forEach(b=>{
@@ -667,7 +730,7 @@ document.querySelectorAll('#horizon button').forEach(b=>{
 
 /* ---------- Start ---------- */
 renderChips();
-renderLeft();
+renderAll(true);
 map.setView([state.point.lat, state.point.lon], 8);
 setTimeout(()=>{ map.invalidateSize(); computeField(); loadPoint(); }, 0);
 })();
